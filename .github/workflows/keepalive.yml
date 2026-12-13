@@ -15,9 +15,9 @@ jobs:
           URL=$(grep -oP 'SUPABASE_URL:\s*"\K[^"]*' config.js || true)
           KEY=$(grep -oP 'SUPABASE_ANON_KEY:\s*"\K[^"]*' config.js || true)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Supabase not configured yet, skipping."; exit 0; fi
-          # The new sb_publishable_ keys go in the apikey header only; they are not JWTs.
+          # Reads one row from the public keepalive table (see supabase/setup.sql). The sb_publishable_ key goes in the apikey header only.
           code=$(curl -sS -o body.txt -w "%{http_code}" --retry 3 --retry-delay 10 --max-time 30 \
-            "$URL/rest/v1/profiles?select=id&limit=1" -H "apikey: $KEY" || echo "000")
+            "$URL/rest/v1/keepalive?select=id&limit=1" -H "apikey: $KEY" || echo "000")
           echo "Supabase answered $code"
           if [ "$code" != "200" ]; then
             echo "::error::Supabase did not answer 200 (got $code). If it is 000 or 5xx, the project is probably paused: restore it in the Supabase dashboard."

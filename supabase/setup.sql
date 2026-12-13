@@ -210,5 +210,15 @@ grant execute on function public.is_admin(), public.is_approved(), public.accept
 -- signed-out visitors get nothing
 revoke all on public.profiles, public.consent_log, public.voices, public.takes, public.user_prefs, public.reports from anon;
 
+-- ---------- keepalive ----------
+-- One public row that the keep-supabase-awake workflow reads every three days,
+-- so the free project counts as active. Holds no user data.
+create table if not exists public.keepalive (id int primary key, note text);
+insert into public.keepalive values (1, 'ping') on conflict do nothing;
+alter table public.keepalive enable row level security;
+grant select on public.keepalive to anon;
+drop policy if exists "keepalive read" on public.keepalive;
+create policy "keepalive read" on public.keepalive for select to anon using (true);
+
 -- done
 select 'Koli database is ready' as status;
